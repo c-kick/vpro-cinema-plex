@@ -153,6 +153,8 @@ to directly reference the agent in the provider URL in Plex: `http://vpro-plex-p
 6. Save
 7. Edit the new agent and move `VPRO Cinema (Dutch Summaries)` **above Plex Movie** in the provider priority list. Keep optional providers below both.
 
+<img width="480" height="691" alt="image" src="https://github.com/user-attachments/assets/e108d7df-02bd-45ee-accb-4f88eed499ef" />
+
 > **Important:** Older versions of this README incorrectly recommended VPRO Cinema as the Primary provider. That prevents Plex Movie from owning the canonical movie match/GUID and breaks normal Discover and Universal Watchlist integration.
 >
 > **Primary provider and metadata priority are separate settings.** Plex Movie must remain the Primary provider for matching. Moving VPRO above Plex Movie in the priority list makes VPRO's summary and other returned fields take precedence without changing which provider owns the canonical match.
