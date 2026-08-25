@@ -147,18 +147,21 @@ to directly reference the agent in the provider URL in Plex: `http://vpro-plex-p
 
 1. Under **Metadata Agents**, click **+ Add Agent**
 2. Title: "VPRO + Plex Movie"
-3. Primary provider: `VPRO Cinema (Dutch Summaries)`
-4. Add "Plex Movie" as additional provider (click **+**)
-5. Optionally add "Plex Local Media"
+3. Primary provider: `Plex Movie`
+4. Add `VPRO Cinema (Dutch Summaries)` as an additional provider (click **+**)
+5. Optionally add providers such as "Plex NFO Movie" or "Plex Local Media"
 6. Save
+7. Edit the new agent and move `VPRO Cinema (Dutch Summaries)` **above Plex Movie** in the provider priority list. Keep optional providers below both.
 
-<img width="485" height="658" alt="image" src="https://github.com/user-attachments/assets/06040d4c-2d8a-41a2-95a1-1ac9a9aa25c4" />
+> **Important:** Older versions of this README incorrectly recommended VPRO Cinema as the Primary provider. That prevents Plex Movie from owning the canonical movie match/GUID and breaks normal Discover and Universal Watchlist integration.
+>
+> **Primary provider and metadata priority are separate settings.** Plex Movie must remain the Primary provider for matching. Moving VPRO above Plex Movie in the priority list makes VPRO's summary and other returned fields take precedence without changing which provider owns the canonical match.
 
 ### Configure your libraries
 
 1. **Settings** → **Manage Libraries** → click `...` next to library → **Edit Library**
 2. **Advanced** tab → **Agent** → select your new agent
-3. Save and repeat for other movie libraries
+3. Save and repeat for other movie libraries. Confirm that the agent still shows Plex Movie as Primary and VPRO above it in metadata priority.
 
 ### Refresh metadata
 
@@ -168,9 +171,11 @@ New content will automatically use the provider on scan.
 
 ## How It Works
 
-When configured as a Metadata Provider alongside Plex Movie (see [Plex Configuration](#plex-configuration)), the VPRO agent runs a lookup cascade while Plex Movie fetches its metadata in parallel. Results are merged with VPRO as primary — meaning Dutch summaries and Kijkwijzer ratings take precedence. Everything VPRO doesn't return (posters, cast, genres, etc.) is filled in by Plex Movie automatically.
+When Plex Movie is the Primary provider, it performs the canonical match and the movie keeps its normal Plex GUID. This preserves Plex Discover and Universal Watchlist integration.
 
-<img width="1063" height="1072" alt="vpro-how-it-works drawio (2) drawio (2)" src="https://github.com/user-attachments/assets/e7b526e9-b467-46eb-ac38-eaf1fb1ba544" />
+Plex then combines metadata from the providers in priority order. With VPRO Cinema above Plex Movie, VPRO's Dutch summary, Kijkwijzer rating, and any optional VPRO fields take precedence when available. Plex Movie fills in fields VPRO does not return, such as cast, genres, and other standard movie metadata. Optional providers such as Plex NFO Movie or Plex Local Media can remain below both.
+
+This configuration has been verified to restore **Add to Watchlist** for shared-library users while retaining VPRO summaries.
 
 ## Testing & Debugging
 
