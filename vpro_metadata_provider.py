@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-VPRO Cinema Plex Metadata Provider v4.1.1
+VPRO Cinema Plex Metadata Provider v4.1.4
 
 A custom Plex metadata provider that fetches Dutch film descriptions
 from VPRO Cinema.

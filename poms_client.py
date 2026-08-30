@@ -77,8 +77,9 @@ class TMDBClient(SessionAwareComponent):
 
         Priority order:
         1. Original title
-        2. Titles from preferred countries (FR, NL, BE, DE)
-        3. All other alternate titles
+        2. Localized TMDB display title
+        3. Titles from preferred countries (FR, NL, BE, DE)
+        4. All other alternate titles
 
         Args:
             tmdb_id: TMDB ID of the movie
@@ -95,14 +96,19 @@ class TMDBClient(SessionAwareComponent):
         if details:
             add_title(details.get("original_title"))
 
-        # Priority 2: Preferred country titles
+            # TMDB's localized display title is not guaranteed to appear in
+            # the alternative_titles response. Cinema.nl may index the film
+            # under this title rather than its original title.
+            add_title(details.get("title"))
+
+        # Priority 3: Preferred country titles
         alt_titles = alt_data.get("titles", []) if alt_data else []
         for country in self.PREFERRED_COUNTRIES:
             for t in alt_titles:
                 if t.get("iso_3166_1") == country:
                     add_title(t.get("title"))
 
-        # Priority 3: All remaining titles
+        # Priority 4: All remaining titles
         for t in alt_titles:
             add_title(t.get("title"))
 

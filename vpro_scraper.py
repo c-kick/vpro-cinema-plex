@@ -39,6 +39,11 @@ from text_utils import (
 logger = logging.getLogger(__name__)
 
 
+def _parse_cinema_html(content: bytes) -> BeautifulSoup:
+    """Parse Cinema.nl HTML as UTF-8 when its response omits a charset."""
+    return BeautifulSoup(content, 'html.parser', from_encoding='utf-8')
+
+
 # =============================================================================
 # Match Confidence Levels
 # =============================================================================
@@ -180,7 +185,7 @@ class CinemaSearcher(SessionAwareComponent):
             response = self.session.get(search_url)
             response.raise_for_status()
 
-            soup = BeautifulSoup(response.text, 'html.parser')
+            soup = _parse_cinema_html(response.content)
             candidates = self._parse_search_cards(soup, year)
 
             logger.info(
@@ -324,7 +329,7 @@ class VPROPageScraper(SessionAwareComponent):
             response = self.session.get(url)
             response.raise_for_status()
 
-            soup = BeautifulSoup(response.text, 'html.parser')
+            soup = _parse_cinema_html(response.content)
             page_text = soup.get_text()
 
             # Extract title from h1

@@ -65,7 +65,7 @@ class CacheStatus(str, Enum):
 
 PROVIDER_IDENTIFIER: Final = "tv.plex.agents.custom.vpro.cinema"
 PROVIDER_TITLE: Final = "VPRO Cinema (Dutch Summaries)"
-PROVIDER_VERSION: Final = "4.1.1"  # TMDB fallback images + fix images feature declaration
+PROVIDER_VERSION: Final = "4.1.4"  # Decode Cinema.nl HTML as UTF-8
 
 
 # =============================================================================

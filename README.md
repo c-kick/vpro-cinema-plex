@@ -354,6 +354,16 @@ Single provider → two providers (`/movies` and `/series`). Required by Plex AP
 
 ## Changelog
 
+### v4.1.4 — Correct Cinema.nl text encoding
+
+- **UTF-8 HTML decoding** — Parses Cinema.nl response bytes explicitly as UTF-8 when the server omits its charset, preventing mojibake such as `scÃ¨ne` and `PompeÃ¯` in Plex descriptions.
+- **Encoding regression coverage** — Verifies accented Cinema.nl text remains valid Unicode throughout page scraping.
+
+### v4.1.3 — Improved translated-title matching
+
+- **Localized TMDB title discovery** — Includes TMDB's localized display title when searching POMS and Cinema.nl. This fixes original-title lookups such as `Sotto le nuvole` when Cinema.nl indexes the film as `Below the Clouds`.
+- **Regression coverage** — Adds automated coverage for localized TMDB titles that are absent from TMDB's `alternative_titles` response.
+
 ### v4.1.0 — Improved poster and image handling
 
 - **Poster extraction from Cinema.nl** — Now extracts the main movie poster from the top of Cinema.nl pages (marked as PROMO_PORTRAIT), in addition to stills from the Afbeeldingen section. Uses alt-text matching and URL heuristics to identify posters reliably.
