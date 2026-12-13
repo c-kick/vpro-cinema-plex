@@ -23,6 +23,7 @@ See [how it works](#how-it-works).
 - 🌍 Smart title matching via TMDB — works in both directions (Translated → Original and Original → Translated)
 - 🔎 Cinema.nl fallback with IMDB verification when POMS API returns no results
 - 📦 TMDB fallback metadata — movies not in VPRO can still be added to Plex with basic info
+- ✍️ Own descriptions — supply your own text for films VPRO Cinema does not cover
 - 💾 Persistent caching (with short 1-hour TTL for not-found entries)
 - 🐳 Docker-ready with health checks
 - 🔗 Combines with other providers (returns description + content rating by default)
@@ -244,6 +245,21 @@ docker-compose logs -f
 | `VPRO_RETURN_CONTENT_RATING`| true               | Return Kijkwijzer content rating (AL, 6, 9, 12, 14, 16, 18) |
 | `VPRO_RETURN_IMAGES`        | false              | Return VPRO images (recommended for Dutch films — better poster coverage than TMDB) |
 | `VPRO_RETURN_RATING`        | false              | Return VPRO rating (experimental, see [Limitations](#limitations)) |
+| `OWN_DESCRIPTIONS_DIR`      | `<CACHE_DIR>/own-descriptions` | Directory with your own descriptions (see [Own descriptions](#own-descriptions)) |
+
+## Own descriptions
+
+VPRO Cinema does not cover every film. For a film it lacks, you can supply your own description: a plain UTF-8 text file named after the film's IMDb ID.
+
+```
+cache/own-descriptions/tt2340784.txt
+```
+
+- VPRO Cinema always wins: the file is used only when VPRO has no description for that film.
+- Files are read on every request, so a new or changed text needs no restart and no cache clear. Refresh the film's metadata in Plex to see it.
+- Line breaks and repeated spaces become single spaces.
+- It needs `TMDB_API_KEY`: the text is attached to the basic metadata (the real title) that the TMDB fallback returns for films VPRO lacks. Without it the provider logs a warning and returns nothing for that film.
+- `VPRO_RETURN_SUMMARY=false` switches own descriptions off as well.
 
 ## API Reference
 
@@ -275,6 +291,7 @@ vpro-cinema-plex/
 ├── vpro_lookup.py              # Search orchestrator + CLI
 ├── poms_client.py              # NPO POMS API + TMDB clients
 ├── vpro_scraper.py             # Cinema.nl fallback + page scraper
+├── own_descriptions.py         # Your own descriptions for films VPRO lacks
 ├── models.py                   # Shared data models (VPROFilm)
 │
 ├── cache.py                    # Disk cache with sharding
@@ -353,6 +370,10 @@ Single provider → two providers (`/movies` and `/series`). Required by Plex AP
 </details>
 
 ## Changelog
+
+### v4.2.0 — Own descriptions
+
+- **Own descriptions** — When VPRO Cinema has no description for a film, the provider serves your own text from `own-descriptions/<imdb id>.txt` in the cache directory (see [Own descriptions](#own-descriptions)). VPRO still wins when it has one.
 
 ### v4.1.4 — Correct Cinema.nl text encoding
 

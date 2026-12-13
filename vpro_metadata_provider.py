@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-VPRO Cinema Plex Metadata Provider v4.1.4
+VPRO Cinema Plex Metadata Provider v4.2.0
 
 A custom Plex metadata provider that fetches Dutch film descriptions
 from VPRO Cinema.
@@ -68,6 +68,7 @@ from text_utils import (
 from logging_config import configure_logging, setup_flask_request_id, get_request_id
 from metrics import metrics
 from vpro_lookup import get_vpro_description
+from own_descriptions import get_own_description
 from poms_client import search_poms_multiple, TMDBClient
 
 # =============================================================================
@@ -320,9 +321,18 @@ def _build_metadata_response(
     if entry.year:
         metadata["year"] = int(entry.year)
 
-    # Only include summary if enabled and we have a description
-    if VPRO_RETURN_SUMMARY and entry.description:
-        metadata["summary"] = entry.description
+    # Only include summary if enabled and we have a description. VPRO's own
+    # wins; without one, an own description for this film is served instead.
+    summary = entry.description
+    if VPRO_RETURN_SUMMARY and not summary:
+        summary = get_own_description(
+            entry.imdb_id or parse_rating_key(req.rating_key).get("imdb_id")
+        )
+        if summary:
+            logger.info(f"Own description served for {req.rating_key}")
+            metrics.inc("own_description_served")
+    if VPRO_RETURN_SUMMARY and summary:
+        metadata["summary"] = summary
 
     # Include Kijkwijzer content rating if enabled and available
     if VPRO_RETURN_CONTENT_RATING and entry.content_rating:
@@ -389,6 +399,23 @@ def _build_metadata_response(
 def _build_empty_response(identifier: str) -> dict:
     """Build empty response for errors or not-found cases."""
     return _build_media_container(identifier)
+
+
+def _warn_unserved_own_description(rating_key: str, imdb_id: Optional[str]) -> None:
+    """
+    Say so when an own description exists but cannot be served.
+
+    An own description rides on the basic metadata (the real title) that the
+    TMDB fallback supplies. Without it there is nothing to attach it to: the
+    rating key holds only a lower-cased title, and returning that would
+    overwrite the title in Plex.
+    """
+    if VPRO_RETURN_SUMMARY and get_own_description(imdb_id):
+        logger.warning(
+            f"Own description for {imdb_id} not served: no basic metadata for "
+            f"{rating_key} (TMDB fallback unavailable); retried when the "
+            f"not-found cache entry expires"
+        )
 
 
 def _map_vpro_image_type(vpro_type: str) -> str:
@@ -460,6 +487,9 @@ def handle_metadata_request(req: MetadataRequest) -> dict:
         if cached.status == CacheStatus.NOT_FOUND.value:
             logger.info(f"Cache hit (not-found) for {req.rating_key}")
             metrics.inc("cache_hits", labels={"status": "not_found"})
+            _warn_unserved_own_description(
+                req.rating_key, parse_rating_key(req.rating_key).get("imdb_id")
+            )
             return _build_empty_response(req.identifier)
         logger.info(f"Cache hit for {req.rating_key}")
         metrics.inc("cache_hits", labels={"status": "found"})
@@ -516,6 +546,7 @@ def handle_metadata_request(req: MetadataRequest) -> dict:
         cache.write(req.rating_key, not_found_entry)
         logger.info(f"Not found: {title} ({year}) - cached for 1 hour, omitting summary for fallback")
         metrics.inc("vpro_not_found")
+        _warn_unserved_own_description(req.rating_key, imdb_id)
         return _build_empty_response(req.identifier)
 
 

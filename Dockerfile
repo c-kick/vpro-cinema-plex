@@ -2,7 +2,7 @@ FROM python:3.11-slim
 
 LABEL maintainer="Klaas (c_kick/hnldesign)"
 LABEL description="VPRO Cinema Metadata Provider for Plex"
-LABEL version="4.1.4"
+LABEL version="4.2.0"
 
 WORKDIR /app
 
@@ -22,6 +22,7 @@ COPY models.py ./
 COPY vpro_scraper.py ./
 COPY poms_client.py ./
 COPY vpro_lookup.py ./
+COPY own_descriptions.py ./
 COPY vpro_metadata_provider.py ./
 
 # Environment defaults
