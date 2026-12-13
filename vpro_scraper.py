@@ -158,7 +158,8 @@ class CinemaSearcher(SessionAwareComponent):
         """
         self.init_session(session, timeout=self.REQUEST_TIMEOUT)
 
-    def search(self, title: str, year: Optional[int] = None) -> List[SearchCandidate]:
+    def search(self, title: str, year: Optional[int] = None,
+               year_in_query: bool = True) -> List[SearchCandidate]:
         """
         Search cinema.nl and return pre-filtered candidates.
 
@@ -167,13 +168,17 @@ class CinemaSearcher(SessionAwareComponent):
         Args:
             title: Title to search for
             year: Optional release year (included in query for better ranking)
+            year_in_query: False leaves the year out of the query and uses it
+                only to filter the results. cinema.nl matches the query year
+                literally, so a film it dates a year earlier or later than
+                the caller does is missing from the with-year results.
 
         Returns:
             List of SearchCandidate objects, pre-filtered by year tolerance
         """
         # Build search query - include year for better ranking
         query_parts = [title]
-        if year:
+        if year and year_in_query:
             query_parts.append(str(year))
         query = " ".join(query_parts)
 
@@ -512,17 +517,17 @@ class VPROPageScraper(SessionAwareComponent):
         """Detect if page is for a film or series."""
         text_lower = page_text.lower()
 
-        # First check structured metadata (most reliable)
-        # Look for "film • YYYY" or "serie • YYYY" patterns
-        if re.search(r'\bfilm\s*[•·]', text_lower):
-            return "film"
-        if re.search(r'\bserie\s*[•·]', text_lower):
-            return "series"
+        # First check structured metadata (most reliable): the line under the
+        # title reads "film • YYYY" or "serie • YYYY". No word boundary before
+        # it: get_text() glues the title to it ("...warfarefilm • 2024").
+        marker = re.search(r'(film|serie)\s*[•·]\s*\d{4}', text_lower)
+        if marker:
+            return "film" if marker.group(1) == "film" else "series"
 
-        # Check for series-specific indicators (must be standalone words)
-        # Exclude partial matches like "miniserie" containing "serie"
+        # Without that line, fall back to series-specific indicators. The bare
+        # word "serie" is not one of them: it is in the site's own navigation
+        # and banners ("film en serie van het jaar") on every page.
         series_patterns = [
-            r'\bserie\b(?![\w])',  # "serie" but not "miniserie"
             r'\bseizoen\s*\d',     # "seizoen 1", "seizoen 2"
             r'\baflever',          # "aflevering"
             r'\bepisode\s*\d',     # "episode 1"
@@ -816,8 +821,14 @@ def search_cinema_fallback(
 
     try:
         with metrics.timer("cinema_search_duration_ms"):
-            for search_title in titles_to_try:
-                candidates = searcher.search(search_title, year)
+            # (title, year in query). The requested title is tried a second
+            # time without the year in the query, after all the alternates.
+            searches = [(search_title, True) for search_title in titles_to_try]
+            if year:
+                searches.append((title, False))
+
+            for search_title, year_in_query in searches:
+                candidates = searcher.search(search_title, year, year_in_query=year_in_query)
 
                 # search() returns None on network/HTTP error, [] on no results.
                 # A network error means cinema.nl is unreachable — stop trying

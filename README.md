@@ -371,6 +371,13 @@ Single provider → two providers (`/movies` and `/series`). Required by Plex AP
 
 ## Changelog
 
+### v4.2.1 — Fix missed Cinema.nl matches
+
+- **Films no longer mistaken for series** — Every Cinema.nl page carries the word "serie" in the site's own navigation and banners, so the Cinema.nl fallback rejected film pages as series. Detection now relies on the "film • year" line under the title.
+- **Correct Cinema.nl URLs** — Titles with an apostrophe or a separate hyphen ("Journey's End", "Star Wars: Episode V - The Empire Strikes Back") produced a URL that returned 404. A failed page is retried with the slug Cinema.nl itself uses.
+- **IMDb match for POMS results** — A POMS result whose Cinema.nl page links to the requested IMDb ID is accepted even when VPRO files the film under another title ("Dance of the Vampires" for "The Fearless Vampire Killers").
+- **Search without the year** — The Cinema.nl fallback also searches the title without the year, for films Cinema.nl dates a year earlier or later than Plex does.
+
 ### v4.2.0 — Own descriptions
 
 - **Own descriptions** — When VPRO Cinema has no description for a film, the provider serves your own text from `own-descriptions/<imdb id>.txt` in the cache directory (see [Own descriptions](#own-descriptions)). VPRO still wins when it has one.

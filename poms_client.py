@@ -32,6 +32,7 @@ from text_utils import (
     sanitize_description,
     is_valid_description,
     normalize_cinema_url,
+    cinema_slug,
     titles_match,
     title_similarity,
     build_unique_list,
@@ -504,6 +505,7 @@ class POMSAPIClient(SessionAwareComponent):
                 })
 
         description = None
+        page_imdb_id = None
         url = result.get("url", "")
 
         # First try to get description from API paragraphs
@@ -541,7 +543,19 @@ class POMSAPIClient(SessionAwareComponent):
             try:
                 scraper = VPROPageScraper(session=self.session)
                 scraped = scraper.scrape(scrape_url)
+                if not scraped:
+                    # The slug in the POMS URL is not always cinema.nl's own
+                    # (apostrophes, " - "): retry with the slug built from the title.
+                    id_match = re.search(r'/db/(\d+)-', scrape_url)
+                    title_slug = cinema_slug(result.get("title", ""))
+                    if id_match and title_slug:
+                        retry_url = f"https://www.cinema.nl/db/{id_match.group(1)}-{title_slug}"
+                        if retry_url != scrape_url:
+                            logger.info(f"POMS: Retrying cinema.nl with title slug - {retry_url}")
+                            scraped = scraper.scrape(retry_url)
                 if scraped:
+                    # The page links to IMDb: the one reliable identity check
+                    page_imdb_id = scraped.imdb_id
                     # Use scraped description if we don't have one from API
                     if not description and scraped.description:
                         description = scraped.description
@@ -568,7 +582,7 @@ class POMSAPIClient(SessionAwareComponent):
             director=directors[0] if directors else None,
             description=description,
             url=url,
-            imdb_id=None,
+            imdb_id=page_imdb_id,
             vpro_id=vpro_id,
             genres=genres,
             vpro_rating=vpro_rating,
@@ -630,6 +644,16 @@ def search_poms_api(
         if not films:
             logger.debug(f"POMS: All {len(items)} results lacked valid descriptions")
             return None
+
+        # IMDB match: the result's cinema.nl page links to the IMDB ID we were
+        # asked for. That settles it, whatever title VPRO files the film under
+        # ("Dance of the Vampires" for "The Fearless Vampire Killers").
+        if imdb_id:
+            for film in films:
+                if film.imdb_id and film.imdb_id.lower() == imdb_id.lower():
+                    logger.info(f"POMS: IMDB match - {film.title} ({film.year})")
+                    metrics.inc("poms_matches", labels={"type": "imdb"})
+                    return film
 
         # Exact title + year match
         if year:

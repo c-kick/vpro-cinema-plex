@@ -96,6 +96,25 @@ def strip_diacritics(text: str) -> str:
     )
 
 
+def cinema_slug(title: str) -> str:
+    """
+    Build the slug cinema.nl uses in /db/{id}-{slug} from a title.
+
+    cinema.nl lower-cases the title, drops diacritics and every character that
+    is not a letter, digit or space, and turns each space into a hyphen without
+    collapsing them. That differs from the vprogids.nl slug POMS returns, which
+    turns punctuation into hyphens and collapses the result:
+
+        "Journey's End"            ->  journeys-end   (vprogids: journey-s-end)
+        "Episode V - The Empire"   ->  episode-v--the-empire
+
+    The slug has to be exact: cinema.nl answers 404 for any other.
+    """
+    text = strip_diacritics(title).lower()
+    text = ''.join(c for c in text if c.isascii() and (c.isalnum() or c == ' '))
+    return text.strip().replace(' ', '-')
+
+
 def normalize_cinema_url(url: str) -> str:
     """
     Strip diacritics from a cinema.nl URL slug so requests doesn't
